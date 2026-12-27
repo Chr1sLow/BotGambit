@@ -1,6 +1,6 @@
 # BotGambit
 
-Put two chess engines on a board and watch them play.
+Battle two chess engines against each other and watch them play.
 
 BotGambit is a website where you upload your own chess engines, play them against each other, watch the game live and replay it later.
 

@@ -33,7 +33,6 @@ export function usePlayback(moves: Move[]) {
       else if (event.key === 'ArrowUp') target = 0;
       else if (event.key === 'ArrowDown') target = last;
 
-      // const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       if (target === null) return;
       event.preventDefault();
       setKeyed(target);

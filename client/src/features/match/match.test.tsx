@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FakeApi } from '../../test/fakeApi.ts';
 import { FOOLS_MATE, match, SCANDINAVIAN } from '../../test/fixtures.ts';
@@ -51,6 +51,20 @@ describe('watching a match', () => {
     await board('Board after 2. g4');
   });
 
+  it('stays at the start after the up arrow while new moves arrive, until the down arrow goes back to live', async () => {
+    const { api, user } = await open(live(2));
+    await board('Board after 1... e5');
+    await user.keyboard('{ArrowUp}');
+    await board('Board at the start');
+    act(() => api.streams[0]!.emit({ type: 'move', index: 2, move: FOOLS_MATE[2]! }));
+    await screen.findByRole('button', { name: 'g4' });
+    await board('Board at the start');
+    await user.keyboard('{ArrowDown}');
+    await board('Board after 2. g4');
+    act(() => api.streams[0]!.emit({ type: 'move', index: 3, move: FOOLS_MATE[3]! }));
+    await board('Board after 2... Qh4#');
+  });
+
   it('cancels a match', async () => {
     const { api, user } = await open(live(1));
     await user.click(await screen.findByRole('button', { name: 'Cancel match' }));
@@ -93,6 +107,37 @@ describe('replaying a match', () => {
     expect(screen.getByRole('button', { name: 'Next move' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Qh4#' })).toHaveAttribute('aria-current', 'true');
     expect(api.streams).toHaveLength(0);
+  });
+
+  it('jumps to the start with the up arrow and to the end with the down arrow', async () => {
+    const { user } = await open(match({ moves: FOOLS_MATE }));
+    // From the middle of the game, so that a single step would not reach either end.
+    await user.click(await screen.findByRole('button', { name: 'e5' }));
+    await board('Board after 1... e5');
+    await user.keyboard('{ArrowUp}');
+    await board('Board at the start');
+    await user.keyboard('{ArrowUp}');
+    await board('Board at the start');
+    await user.keyboard('{ArrowDown}');
+    await board('Board after 2... Qh4#');
+    await user.keyboard('{ArrowDown}');
+    await board('Board after 2... Qh4#');
+    await user.keyboard('{ArrowLeft}');
+    await board('Board after 2. g4');
+  });
+
+  it('keeps the up and down arrows from scrolling the page, but leaves shortcuts such as Ctrl+Up alone', async () => {
+    await open(match({ moves: FOOLS_MATE }));
+    await board('Board after 2... Qh4#');
+    // fireEvent returns false when the page has claimed the key.
+    expect(fireEvent.keyDown(document.body, { key: 'ArrowUp', ctrlKey: true })).toBe(true);
+    await board('Board after 2... Qh4#');
+    expect(fireEvent.keyDown(document.body, { key: 'ArrowUp' })).toBe(false);
+    await board('Board at the start');
+    expect(fireEvent.keyDown(document.body, { key: 'ArrowDown', ctrlKey: true })).toBe(true);
+    await board('Board at the start');
+    expect(fireEvent.keyDown(document.body, { key: 'ArrowDown' })).toBe(false);
+    await board('Board after 2... Qh4#');
   });
 
   it('shows what each side has taken at the position on the board', async () => {

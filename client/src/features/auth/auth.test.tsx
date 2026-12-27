@@ -20,6 +20,17 @@ describe('signing in', () => {
     ]);
   });
 
+  it('says what the site is for on both the sign-in and sign-up pages', async () => {
+    const api = new FakeApi();
+    api.user = null;
+    const { user } = renderApp('/signin');
+    const tagline = 'Battle two chess engines against each other and watch them play.';
+    expect(await screen.findByText(tagline)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Create an account' }));
+    expect(await screen.findByRole('button', { name: 'Create account' })).toBeInTheDocument();
+    expect(screen.getByText(tagline)).toBeInTheDocument();
+  });
+
   it('never sends someone to another site after signing in', async () => {
     const api = new FakeApi();
     api.user = null;
