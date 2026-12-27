@@ -1,0 +1,8 @@
+.board {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  // Each page has at most one board, so it can travel between pages.
+  view-transition-name: board;
+}

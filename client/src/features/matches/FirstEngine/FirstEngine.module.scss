@@ -1,0 +1,31 @@
+@use '../../../styles/mixins' as *;
+
+.first {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+
+  // Beside the board there is a tall space to fill, so it sits in the middle of it.
+  @include from($desktop) {
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+  }
+
+  a {
+    margin-top: 16px;
+  }
+}
+
+.lead {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.text {
+  max-width: 40ch;
+  color: var(--text-soft);
+  text-wrap: pretty;
+}

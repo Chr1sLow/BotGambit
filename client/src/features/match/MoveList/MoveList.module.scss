@@ -1,0 +1,70 @@
+@use '../../../styles/mixins' as *;
+
+.none {
+  flex: 1;
+  padding: 16px 20px;
+  color: var(--text-soft);
+  background: var(--surface-inset);
+}
+
+// A score sheet: the move number, then White's move and Black's move side by side.
+.list {
+  @include thin-scrollbar;
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 1.3fr 1fr;
+  align-content: start;
+  min-height: 120px;
+  max-height: 300px;
+  padding-block: 6px;
+  background: var(--surface-inset);
+
+  @include from($desktop) {
+    max-height: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-block: 1px;
+
+    &[data-number]::before {
+      flex: none;
+      width: 3.4em;
+      padding-inline-start: 20px;
+      font-size: 0.9375rem;
+      color: var(--text-soft);
+      content: attr(data-number);
+    }
+  }
+
+  button {
+    min-width: 4.5em;
+    min-height: 34px;
+    padding: 0 10px;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-small);
+
+    @include hover {
+      background: var(--surface-hover);
+    }
+
+    // The ring goes inside: the list cuts off anything beyond its edge.
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &[aria-current] {
+      color: var(--on-accent);
+      background: var(--accent);
+    }
+  }
+}

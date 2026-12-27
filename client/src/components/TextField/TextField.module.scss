@@ -1,0 +1,31 @@
+.field {
+  display: grid;
+  gap: 6px;
+
+  label {
+    font-weight: 600;
+  }
+
+  input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    font: inherit;
+    color: var(--text);
+    caret-color: var(--accent);
+    background: var(--surface-inset);
+    border: 1px solid var(--border-field);
+    border-radius: var(--radius);
+
+    // Browsers paint saved details in their own colour otherwise.
+    &:autofill {
+      box-shadow: inset 0 0 0 100px var(--surface-inset);
+      -webkit-text-fill-color: var(--text);
+    }
+  }
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--text-soft);
+}

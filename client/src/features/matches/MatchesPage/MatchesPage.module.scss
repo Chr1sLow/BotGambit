@@ -1,0 +1,20 @@
+@use '../../../styles/mixins' as *;
+
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+
+  @include from($desktop) {
+    grid-template-columns: minmax(0, 500px) minmax(0, 1fr);
+  }
+}
+
+// Shows what is about to be played. Narrow screens go straight to choosing the engines.
+.board {
+  display: none;
+
+  @include from($desktop) {
+    display: block;
+  }
+}

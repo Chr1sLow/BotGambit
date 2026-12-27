@@ -1,0 +1,175 @@
+# One command runs everything:   docker compose up
+# Then open http://localhost:5173.  Stop with Ctrl+C, or `docker compose down` if started with -d.
+
+name: botgambit
+
+# Shared settings for the server and client. They run the stock Node image with this folder
+# mounted, so code edits reload live and there is no image to build.
+x-node: &node
+  image: node:22-alpine
+  working_dir: /app
+  volumes:
+    - .:/app
+    # Linux packages live in Docker volumes, separate from the Windows node_modules. npm also puts
+    # some packages inside client/ and server/, so `deps` has to share those folders too.
+    - botgambit-node-modules:/app/node_modules
+    - botgambit-client-node-modules:/app/client/node_modules
+    - botgambit-server-node-modules:/app/server/node_modules
+
+x-node-env: &node-env
+  PATH: /app/node_modules/.bin:/usr/local/bin:/usr/bin:/bin
+
+services:
+  db:
+    image: postgres:17
+    container_name: botgambit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-botgambit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-botgambit}
+    ports:
+      # This computer only. Published so `npm test` can use it from outside Docker.
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - botgambit-pg:/var/lib/postgresql/data
+      - ./server/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Installs npm packages, but only when package-lock.json has changed since the last install.
+  deps:
+    <<: *node
+    container_name: botgambit-deps
+    environment: *node-env
+    command:
+      - sh
+      - -c
+      - |
+        hash=$$(sha1sum package-lock.json | cut -d' ' -f1)
+        if [ "$$(cat node_modules/.lock-hash 2>/dev/null)" = "$$hash" ]; then
+          echo "Packages are up to date."
+        else
+          # Remove the marker first: docker/supervise.sh stops the server and client until it is back.
+          rm -f node_modules/.lock-hash
+          npm ci --no-audit --no-fund && echo "$$hash" > node_modules/.lock-hash
+        fi
+
+  # Runs uploaded programs, so treat everything in here as hostile. It must never get the project
+  # folder, .env, the database's network or internet access.
+  runner:
+    build:
+      context: .
+      dockerfile: runner/Dockerfile
+      target: runner
+    image: botgambit-runner
+    container_name: botgambit-runner
+    restart: unless-stopped
+    init: true
+    command: ["node_modules/.bin/tsx", "watch", "runner/src/index.ts"]
+    working_dir: /app
+    environment:
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?Set RUNNER_TOKEN in .env (copy .env.example)}
+      NODE_ENV: production
+      CHOKIDAR_USEPOLLING: "true"
+      # Compiled code must not be cached in /tmp, where engines can write.
+      TSX_DISABLE_CACHE: "1"
+    volumes:
+      # Source only, for live reload. Changing runner/package.json needs `docker compose up --build`.
+      - ./runner/src:/app/runner/src:ro
+      - ./shared/src:/app/shared/src:ro
+    networks: [engines]
+    # Keep these limits in step with docker/test-sandbox.sh, which tests them.
+    read_only: true
+    tmpfs:
+      - /work:exec,mode=755,size=768m
+      # Wine keeps shared memory here. Recent Stockfish versions use about 140 MB each.
+      - /tmp:exec,mode=1777,size=768m
+    cap_drop: [ALL]
+    # Only the runner itself (root) has these. Engines run as other users, with none.
+    cap_add: [SETUID, SETGID, CHOWN, DAC_OVERRIDE, KILL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 3g
+    cpus: 4
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  server:
+    <<: *node
+    container_name: botgambit-server
+    restart: unless-stopped
+    # Applies new database migrations as it starts.
+    working_dir: /app/server
+    command: sh /app/docker/supervise.sh tsx watch src/index.ts
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgres://${POSTGRES_USER:-botgambit}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-botgambit}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5173}
+      RUNNER_URL: http://runner:4000
+      RUNNER_TOKEN: ${RUNNER_TOKEN}
+      # Not published: only the client container reaches the API, by proxying /api to it.
+      HOST: 0.0.0.0
+      PORT: 3001
+      CHOKIDAR_USEPOLLING: "true"
+    networks: [default, engines]
+    depends_on:
+      db:
+        condition: service_healthy
+      deps:
+        condition: service_completed_successfully
+      runner:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/api/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  client:
+    <<: *node
+    container_name: botgambit-client
+    restart: unless-stopped
+    working_dir: /app/client
+    command: sh /app/docker/supervise.sh vite
+    environment:
+      <<: *node-env
+      VITE_HOST: 0.0.0.0
+      API_PROXY_TARGET: http://server:3001
+      VITE_POLL: "true"
+    ports:
+      - "127.0.0.1:${CLIENT_PORT:-5173}:5173"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      server:
+        condition: service_healthy
+
+networks:
+  # Connects only the server and the runner, with no route to the internet.
+  engines:
+    internal: true
+
+volumes:
+  botgambit-pg:
+    name: botgambit-pg
+  botgambit-node-modules:
+    name: botgambit-node-modules
+  botgambit-client-node-modules:
+    name: botgambit-client-node-modules
+  botgambit-server-node-modules:
+    name: botgambit-server-node-modules

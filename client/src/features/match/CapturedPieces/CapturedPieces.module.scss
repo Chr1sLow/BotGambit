@@ -1,0 +1,24 @@
+.pieces {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 20px;
+  padding-inline: 3px;
+  // The colour of the board's dark squares, on which both colours of piece can be seen.
+  background: var(--square-dark);
+  border-radius: 5px;
+
+  > span {
+    // Pieces of one kind overlap, and all of them shrink if they must, so a long game fits on a phone.
+    flex: 0 1 18px;
+    min-width: 0;
+
+    &[data-repeat] {
+      margin-inline-start: -10px;
+    }
+  }
+
+  svg {
+    display: block;
+  }
+}

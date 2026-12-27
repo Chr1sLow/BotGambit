@@ -1,0 +1,79 @@
+@use '../../styles/mixins' as *;
+
+.group {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--text-soft);
+  }
+}
+
+.options {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--surface-inset);
+  border-radius: var(--radius-control);
+}
+
+.marker {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  padding: 3px;
+  transition: transform 220ms var(--ease-out);
+
+  &::before {
+    display: block;
+    height: 100%;
+    content: '';
+    background: var(--accent);
+    border-radius: 7px;
+  }
+}
+
+.option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-soft);
+  text-align: center;
+  border-radius: var(--radius-control);
+  transition: color 180ms ease;
+
+  @include hover {
+    color: var(--text);
+  }
+
+  input {
+    @include covering-input;
+  }
+
+  &:has(:checked) {
+    color: var(--on-accent);
+  }
+
+  &:has(:focus-visible) {
+    @include focus-ring;
+  }
+}
+
+// High-contrast mode removes the marker's colour.
+@media (forced-colors: active) {
+  .option:has(:checked) {
+    text-decoration: underline;
+  }
+}

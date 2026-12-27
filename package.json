@@ -1,0 +1,36 @@
+{
+  "name": "botgambit",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "runner",
+    "client"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:client": "vitest run --project client",
+    "test:server": "vitest run --project server",
+    "test:runner": "vitest run --project runner",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "build": "npm run build -w client",
+    "db:generate": "npm run db:generate -w server",
+    "test:sandbox": "sh docker/test-sandbox.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jiti": "^2.7.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

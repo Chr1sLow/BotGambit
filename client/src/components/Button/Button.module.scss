@@ -1,0 +1,82 @@
+@use '../../styles/mixins' as *;
+
+.button {
+  --background: var(--surface-raised);
+  --background-hover: var(--surface-hover);
+
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--background);
+  // Seen only in high-contrast mode, which removes backgrounds.
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  transition:
+    transform 140ms var(--ease-out),
+    color 140ms ease,
+    background-color 140ms ease,
+    opacity 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+
+  svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:not(:disabled) {
+    @include hover {
+      color: var(--color-hover, var(--text));
+      background: var(--background-hover);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  &[data-variant='primary'] {
+    --background: var(--action);
+    --background-hover: var(--action-hover);
+    --color-hover: var(--on-action);
+
+    font-weight: 700;
+    color: var(--on-action);
+  }
+
+  &[data-variant='quiet'] {
+    --background: transparent;
+
+    color: var(--text-soft);
+  }
+
+  &[data-variant='danger'] {
+    --background: var(--danger);
+    --background-hover: var(--danger-hover);
+  }
+
+  &[data-size='large'] {
+    min-height: 52px;
+    font-size: 1.0625rem;
+    border-radius: var(--radius-control);
+  }
+
+  &[data-size='icon'] {
+    padding: 0;
+  }
+}

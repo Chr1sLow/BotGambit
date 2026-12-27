@@ -1,0 +1,15 @@
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--live);
+  border-radius: 50%;
+  // Draws the eye when it appears, then stays still.
+  animation: blink 1.4s ease-in-out 3;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}

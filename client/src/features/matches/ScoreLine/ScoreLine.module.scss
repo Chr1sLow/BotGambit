@@ -1,0 +1,34 @@
+@use '../../../styles/mixins' as *;
+
+.line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-soft);
+
+  &[data-won] {
+    font-weight: 700;
+    color: var(--text);
+  }
+}
+
+.name {
+  @include truncate;
+  flex: 1;
+  min-width: 0;
+}
+
+.score {
+  flex: none;
+  width: 1.5em;
+  font-weight: 600;
+  text-align: center;
+  border-radius: 5px;
+
+  [data-won] > & {
+    font-weight: 700;
+    color: var(--on-accent);
+    background: var(--accent);
+  }
+}

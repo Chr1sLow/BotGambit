@@ -1,0 +1,43 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import type { Match, MatchEvent } from '@botgambit/shared';
+import { isOver } from '../lib/isOver.ts';
+import { matchKey, MATCHES } from './matches.ts';
+
+const RECONNECT_MS = 2_000;
+/** EventSource.CLOSED: the browser has given up, which it does when a proxy answers with an error. */
+const CLOSED = 2;
+
+/** Follows a match live by writing each event into the query cache. */
+export function useMatchEvents(id: string, live: boolean) {
+  const client = useQueryClient();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!live) return;
+    let reconnect: ReturnType<typeof setTimeout> | undefined;
+    const source = new EventSource(`/api/matches/${id}/events`);
+    source.onmessage = (message: MessageEvent<string>) => {
+      const event = JSON.parse(message.data) as MatchEvent;
+      client.setQueryData<Match>(matchKey(id), (match) => applyEvent(match, event));
+      if (event.type === 'match' && isOver(event.match.status)) {
+        source.close();
+        void client.invalidateQueries({ queryKey: MATCHES });
+      }
+    };
+    source.onerror = () => {
+      if (source.readyState === CLOSED) reconnect = setTimeout(() => setAttempt((count) => count + 1), RECONNECT_MS);
+    };
+    return () => {
+      clearTimeout(reconnect);
+      source.close();
+    };
+  }, [client, id, live, attempt]);
+}
+
+function applyEvent(match: Match | undefined, event: MatchEvent): Match | undefined {
+  if (event.type === 'match') return event.match;
+  // Moves can arrive twice while connecting. The index says whether this one is new.
+  if (!match || event.index !== match.moves.length) return match;
+  return { ...match, moves: [...match.moves, event.move] };
+}

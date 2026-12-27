@@ -1,0 +1,23 @@
+.mark {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-soft);
+
+  &::before {
+    width: 12px;
+    height: 12px;
+    content: '';
+    background: var(--white-side);
+    border: 1px solid var(--white-side);
+    border-radius: 3px;
+  }
+
+  &[data-side='black']::before {
+    background: var(--black-side);
+    border-color: var(--black-side-edge);
+  }
+}

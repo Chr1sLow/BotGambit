@@ -1,0 +1,22 @@
+.brand {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+
+  svg {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.tile {
+  fill: var(--accent);
+}
+
+.squares {
+  fill: var(--on-accent);
+}

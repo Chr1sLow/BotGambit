@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react';
+import { useDocumentTitle } from '../../lib/useDocumentTitle.ts';
+import styles from './Page.module.scss';
+
+export interface PageProps {
+  title: string;
+  children: ReactNode;
+}
+
+/**
+ * A page's title and vertical rhythm. The heading is there for screen readers only: the menu, the
+ * browser tab and the panels already say where you are.
+ */
+export function Page({ title, children }: PageProps) {
+  useDocumentTitle(title);
+  return (
+    <div className={styles.page}>
+      <h1 className={styles.title}>{title}</h1>
+      {children}
+    </div>
+  );
+}

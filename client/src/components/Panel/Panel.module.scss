@@ -1,0 +1,28 @@
+@use '../../styles/mixins' as *;
+
+.panel {
+  @include panel;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  overflow: hidden;
+
+  &[data-flush] {
+    gap: 12px;
+    padding-inline: 0;
+    padding-bottom: 0;
+
+    > :first-child {
+      padding-inline: 20px;
+    }
+  }
+}
+
+.content {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}

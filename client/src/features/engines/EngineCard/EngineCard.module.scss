@@ -1,0 +1,44 @@
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 14px;
+  background: var(--surface-raised);
+  border-radius: var(--radius-control);
+  transition:
+    opacity 220ms ease,
+    transform 220ms var(--ease-out);
+
+  // Sits in the corner, its icon as far from both edges as the engine's.
+  > button {
+    align-self: start;
+    margin: -10px -10px 0 0;
+  }
+
+  > [role='alert'] {
+    grid-column: 1 / -1;
+  }
+
+  &[data-added] {
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}
+
+.text {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.detail {
+  font-size: 0.9375rem;
+  color: var(--text-soft);
+}

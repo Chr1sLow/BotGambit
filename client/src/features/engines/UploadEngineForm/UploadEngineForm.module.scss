@@ -1,0 +1,21 @@
+@use '../../../styles/mixins' as *;
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.intro {
+  color: var(--text-soft);
+  text-wrap: pretty;
+}
+
+.done {
+  overflow-wrap: anywhere;
+
+  // Always there, so that screen readers notice when it gets its text.
+  &:empty {
+    @include visually-hidden;
+  }
+}

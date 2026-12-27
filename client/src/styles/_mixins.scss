@@ -1,0 +1,62 @@
+/// The menu moves from the side to the bottom of the screen below this.
+$tablet: 760px;
+/// Two columns fit next to the menu from here.
+$desktop: 1080px;
+
+@mixin from($width) {
+  @media (min-width: $width) {
+    @content;
+  }
+}
+
+/// Only for pointers that can really hover. On touch screens a hover style would stick after a tap.
+@mixin hover {
+  @media (hover: hover) {
+    &:hover {
+      @content;
+    }
+  }
+}
+
+@mixin focus-ring {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin panel {
+  background: var(--surface-panel);
+  border-radius: var(--radius-panel);
+}
+
+/// A real input over the whole of its styled parent, invisibly, so clicking anywhere in it works.
+@mixin covering-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+@mixin thin-scrollbar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--surface-hover) transparent;
+  scrollbar-width: thin;
+}
+
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

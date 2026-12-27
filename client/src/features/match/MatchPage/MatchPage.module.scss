@@ -1,0 +1,19 @@
+@use '../../../styles/mixins' as *;
+
+.columns {
+  // As large as fits with both names and the page's margins on screen.
+  --board-size: max(280px, calc(100dvh - 164px));
+
+  display: grid;
+  grid-template-columns: minmax(0, min(100%, var(--board-size)));
+  gap: 20px;
+  justify-content: center;
+
+  @include from($desktop) {
+    grid-template-columns: minmax(0, var(--board-size)) minmax(300px, 400px);
+  }
+}
+
+.table {
+  min-width: 0;
+}

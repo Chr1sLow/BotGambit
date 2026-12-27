@@ -1,0 +1,104 @@
+@use './tokens';
+@use './mixins' as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  // Pages keep their place whether or not they are long enough to scroll.
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--surface-hover) var(--surface-page);
+  background: var(--surface-page);
+  transition: background-color 220ms ease;
+
+  // A dialog's backdrop does not cover the space kept for the scrollbar.
+  &:has(dialog[open]) {
+    background: var(--surface-page-dimmed);
+  }
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+::selection {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+:focus-visible {
+  @include focus-ring;
+}
+
+// Starting a match: the board grows into its new place while the rest of the page fades across.
+::view-transition-group(*) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--ease-in-out);
+}
+
+// The old page leaves first, so the two are hardly ever readable on top of each other.
+::view-transition-old(root) {
+  animation-duration: 100ms;
+  animation-timing-function: ease;
+}
+
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: ease;
+  animation-delay: 60ms;
+}
+
+// Fades stay. Anything that travels or grows happens at once.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, color, background-color, border-color !important;
+    animation: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

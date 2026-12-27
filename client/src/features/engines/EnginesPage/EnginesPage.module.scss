@@ -1,0 +1,12 @@
+@use '../../../styles/mixins' as *;
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @include from($desktop) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}

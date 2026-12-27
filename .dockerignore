@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!client/package.json
+!server/package.json
+!shared/package.json
+!shared/src
+!runner/package.json
+!runner/src
+!runner/vitest.config.ts
+!runner/build

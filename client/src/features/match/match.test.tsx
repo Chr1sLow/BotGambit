@@ -1,0 +1,125 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { FakeApi } from '../../test/fakeApi.ts';
+import { FOOLS_MATE, match, SCANDINAVIAN } from '../../test/fixtures.ts';
+import { renderApp } from '../../test/renderApp.tsx';
+
+const live = (moves = 0) => match({ status: 'running', result: null, termination: null, moves: FOOLS_MATE.slice(0, moves) });
+const board = (name: string) => screen.findByRole('img', { name });
+
+async function open(shown: ReturnType<typeof match>) {
+  const api = new FakeApi();
+  api.matches = [shown];
+  const app = renderApp(`/matches/${shown.id}`);
+  await screen.findByRole('heading', { level: 1 });
+  return { api, ...app };
+}
+
+describe('watching a match', () => {
+  it('adds moves as they are played and ends with the result', async () => {
+    const shown = live(1);
+    const { api } = await open(shown);
+    await board('Board after 1. f3');
+    await waitFor(() => expect(api.streams).toHaveLength(1));
+    const stream = api.streams[0]!;
+    expect(stream.url).toBe(`/api/matches/${shown.id}/events`);
+
+    act(() => stream.emit({ type: 'match', match: shown }));
+    act(() => stream.emit({ type: 'move', index: 1, move: FOOLS_MATE[1]! }));
+    await board('Board after 1... e5');
+    // The same move twice, as can happen while connecting.
+    act(() => stream.emit({ type: 'move', index: 1, move: FOOLS_MATE[1]! }));
+    expect(within(screen.getByRole('list', { name: 'Moves' })).getAllByRole('button')).toHaveLength(2);
+
+    act(() =>
+      stream.emit({ type: 'match', match: { ...shown, status: 'finished', result: 'black', termination: 'checkmate', moves: FOOLS_MATE } }),
+    );
+    expect(await screen.findByText('Beta won by checkmate')).toBeInTheDocument();
+    await board('Board after 2... Qh4#');
+    expect(stream.closed).toBe(true);
+  });
+
+  it('stays on the move being looked at while new ones arrive, until asked to go back to live', async () => {
+    const shown = live(2);
+    const { api, user } = await open(shown);
+    await user.click(await screen.findByRole('button', { name: 'f3' }));
+    await board('Board after 1. f3');
+    act(() => api.streams[0]!.emit({ type: 'move', index: 2, move: FOOLS_MATE[2]! }));
+    await screen.findByRole('button', { name: 'g4' });
+    await board('Board after 1. f3');
+    await user.click(screen.getByRole('button', { name: 'Last move' }));
+    await board('Board after 2. g4');
+  });
+
+  it('cancels a match', async () => {
+    const { api, user } = await open(live(1));
+    await user.click(await screen.findByRole('button', { name: 'Cancel match' }));
+    expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel match' })).not.toBeInTheDocument();
+    expect(api.streams[0]!.closed).toBe(true);
+  });
+
+  it('connects again after the server has been away', async () => {
+    const { api } = await open(live(1));
+    await waitFor(() => expect(api.streams).toHaveLength(1));
+    api.streams[0]!.readyState = 2;
+    act(() => api.streams[0]!.onerror?.());
+    await waitFor(() => expect(api.streams).toHaveLength(2), { timeout: 4_000 });
+  });
+
+  it('stops listening when leaving the page', async () => {
+    const { api, user } = await open(live(1));
+    await waitFor(() => expect(api.streams).toHaveLength(1));
+    await user.click(screen.getByRole('link', { name: 'Engines' }));
+    await waitFor(() => expect(api.streams[0]!.closed).toBe(true));
+  });
+});
+
+describe('replaying a match', () => {
+  it('steps through the moves with buttons and arrow keys', async () => {
+    const { api, user } = await open(match({ moves: FOOLS_MATE }));
+    await board('Board after 2... Qh4#');
+    await user.click(screen.getByRole('button', { name: 'First position' }));
+    await board('Board at the start');
+    expect(screen.getByRole('button', { name: 'Previous move' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Next move' }));
+    await board('Board after 1. f3');
+    await user.keyboard('{ArrowRight}');
+    await board('Board after 1... e5');
+    await user.keyboard('{ArrowLeft}');
+    await board('Board after 1. f3');
+    await user.click(screen.getByRole('button', { name: 'Last move' }));
+    await board('Board after 2... Qh4#');
+    expect(screen.getByRole('button', { name: 'Next move' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Qh4#' })).toHaveAttribute('aria-current', 'true');
+    expect(api.streams).toHaveLength(0);
+  });
+
+  it('shows what each side has taken at the position on the board', async () => {
+    const { user } = await open(match({ moves: SCANDINAVIAN }));
+    expect(await screen.findByRole('img', { name: 'White has taken 1 pawn' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Black has taken 1 pawn' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Previous move' }));
+    expect(screen.queryByRole('img', { name: /Black has taken/ })).not.toBeInTheDocument();
+    expect(screen.getByText('+1')).toBeInTheDocument();
+  });
+
+  it('keeps Matches marked in the menu', async () => {
+    await open(match());
+    expect(screen.getByRole('link', { name: 'Matches' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('explains a match that failed', async () => {
+    await open(match({ status: 'failed', result: null, termination: null, error: 'An engine was deleted before the match began.' }));
+    expect(await screen.findByText('An engine was deleted before the match began.')).toBeInTheDocument();
+  });
+
+  it('offers a way back from a match that does not exist', async () => {
+    new FakeApi();
+    renderApp('/matches/nope');
+    expect(await screen.findByText('This match does not exist.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to matches' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('heading', { level: 1, name: 'Match not found' })).toBeInTheDocument();
+    expect(document.title).toBe('Match not found | BotGambit');
+  });
+});

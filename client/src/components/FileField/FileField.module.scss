@@ -1,0 +1,52 @@
+@use '../../styles/mixins' as *;
+
+.field {
+  display: grid;
+  gap: 6px;
+
+  label {
+    font-weight: 600;
+  }
+}
+
+.drop {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 20px 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--surface-inset);
+  border: 1px dashed var(--border-field);
+  border-radius: var(--radius-control);
+  transition: border-color 140ms ease;
+
+  @include hover {
+    border-color: var(--accent);
+  }
+
+  &:has(:focus-visible) {
+    @include focus-ring;
+  }
+
+  input {
+    @include covering-input;
+  }
+
+  svg {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 6px;
+    color: var(--accent);
+  }
+}
+
+.name {
+  font-weight: 600;
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--text-soft);
+}

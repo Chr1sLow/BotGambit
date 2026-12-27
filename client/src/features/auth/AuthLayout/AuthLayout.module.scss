@@ -1,0 +1,44 @@
+@use '../../../styles/mixins' as *;
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 420px);
+  gap: 32px;
+  align-content: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+
+  @include from($desktop) {
+    grid-template-columns: minmax(0, min(600px, calc(100dvh - 96px))) minmax(0, 400px);
+    gap: 72px;
+    align-items: center;
+    padding: 24px 48px;
+  }
+}
+
+.board {
+  display: none;
+
+  @include from($desktop) {
+    display: block;
+  }
+}
+
+.side {
+  display: grid;
+  gap: 16px;
+}
+
+.tagline {
+  margin-bottom: 12px;
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @include from($desktop) {
+    font-size: 2rem;
+  }
+}

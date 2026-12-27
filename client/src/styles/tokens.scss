@@ -1,0 +1,70 @@
+// Evergreen: a dark green for surfaces and a lighter one for whatever is chosen or current.
+// White is for text and for the one main button on a screen.
+:root {
+  color-scheme: dark;
+
+  // Surfaces, from the furthest back to the closest.
+  --surface-menu: #04150e;
+  --surface-page: #072117;
+  --surface-inset: #082619;
+  --surface-panel: #0d3323;
+  --surface-raised: #154530;
+  --surface-hover: #1e593f;
+  --surface-menu-hover: #0a2b1d;
+  --surface-menu-current: #103b29;
+
+  --text: #fff;
+  --text-soft: #9dc1af;
+  --border-field: #5f8f79;
+
+  // The lighter green: chosen, current, won.
+  --accent: #8fd0a8;
+  --on-accent: #0b241a;
+
+  // The main button.
+  --action: #fff;
+  --action-hover: #dff1e6;
+  --on-action: #0e2f22;
+
+  --live: #a5e67f;
+  --danger: #b03a26;
+  --danger-hover: #952d1b;
+  --danger-surface: #4b1f17;
+  --danger-text: #ffdcd3;
+  --focus: #fff;
+  --backdrop: rgb(3 16 11 / 65%);
+  // The page as it looks behind the backdrop.
+  --surface-page-dimmed: color-mix(in srgb, var(--surface-page) 35%, rgb(3 16 11));
+
+  --square-light: #bddcc5;
+  --square-dark: #3e7d5c;
+  --on-square-light: #2a5f44;
+  --on-square-dark: #fff;
+  --last-move: rgb(214 232 92 / 60%);
+  --mated: #d9604a;
+
+  --white-side: #fff;
+  --black-side: #04130d;
+  --black-side-edge: #7fa794;
+
+  // Backgrounds of engine icons. Odd ones carry a white piece, even ones a black piece.
+  --engine-1: #3f8f68;
+  --engine-2: #a8d8b4;
+  --engine-3: #23716f;
+  --engine-4: #cfe07f;
+  --engine-5: #5f8a2f;
+  --engine-6: #7fcfc0;
+  --engine-7: #1f6b43;
+  --engine-8: #e2efc0;
+  --engine-edge: rgb(255 255 255 / 22%);
+
+  --radius-small: 6px;
+  --radius: 8px;
+  --radius-control: 10px;
+  --radius-panel: 12px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --font: 'Onest Variable', 'Helvetica Neue', Arial, sans-serif;
+}

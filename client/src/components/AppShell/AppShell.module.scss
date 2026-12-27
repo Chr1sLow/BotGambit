@@ -1,0 +1,50 @@
+@use '../../styles/mixins' as *;
+
+.shell {
+  min-height: 100dvh;
+
+  @include from($tablet) {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+.skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  padding: 10px 16px;
+  font-weight: 600;
+  color: var(--on-action);
+  background: var(--action);
+  border-radius: var(--radius);
+
+  &:not(:focus) {
+    @include visually-hidden;
+    position: fixed;
+    padding: 0;
+  }
+}
+
+.main {
+  width: 100%;
+  max-width: 1180px;
+  // Leaves room for the menu, which sits at the bottom of the screen on phones.
+  padding: 12px 12px calc(96px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+
+  // Only when the server cannot be reached.
+  > [role='alert'] {
+    margin-top: 16px;
+  }
+
+  // It only takes focus when a page opens, which needs no ring.
+  &:focus {
+    outline: none;
+  }
+
+  @include from($tablet) {
+    padding: 24px 28px;
+  }
+}

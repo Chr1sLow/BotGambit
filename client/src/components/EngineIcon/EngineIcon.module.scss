@@ -1,0 +1,33 @@
+.icon {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--engine-edge);
+
+  &[data-size='small'] {
+    width: 24px;
+    height: 24px;
+    padding: 1px;
+    border-radius: 5px;
+  }
+
+  &[data-size='large'] {
+    width: 64px;
+    height: 64px;
+    padding: 6px;
+    border-radius: var(--radius-panel);
+  }
+
+  @for $shade from 1 through 8 {
+    &[data-shade='#{$shade}'] {
+      background: var(--engine-#{$shade});
+    }
+  }
+
+  svg {
+    display: block;
+  }
+}

@@ -1,0 +1,27 @@
+@use '../../../styles/mixins' as *;
+
+.panel {
+  @include panel;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+
+  @include from($desktop) {
+    // Exactly as tall as the board and its two names, however many moves there are.
+    height: 0;
+    min-height: 100%;
+  }
+}
+
+.actions {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 14px;
+
+  // On phones the buttons come before the moves, so they are on screen together with the board.
+  @include from($desktop) {
+    order: 1;
+  }
+}
