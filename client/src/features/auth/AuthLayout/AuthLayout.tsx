@@ -12,7 +12,7 @@ export function AuthLayout() {
       </div>
       <div className={styles.side}>
         <Brand />
-        <p className={styles.tagline}>Put two chess engines on a board and watch them play.</p>
+        <p className={styles.tagline}>Battle two chess engines against each other and watch them play.</p>
         <Outlet />
       </div>
     </main>
