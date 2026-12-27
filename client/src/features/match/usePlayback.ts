@@ -25,10 +25,17 @@ export function usePlayback(moves: Move[]) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-      if (step === 0) return;
+
+      let target: number | null = null;
+
+      if (event.key === 'ArrowRight') target = Math.min(last, ply + 1);
+      else if (event.key === 'ArrowLeft') target = Math.max(0, ply - 1);
+      else if (event.key === 'ArrowUp') target = 0;
+      else if (event.key === 'ArrowDown') target = last;
+
+      // const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (target === null) return;
       event.preventDefault();
-      const target = Math.min(last, Math.max(0, ply + step));
       setKeyed(target);
       setSelected(target === last ? null : target);
     };
