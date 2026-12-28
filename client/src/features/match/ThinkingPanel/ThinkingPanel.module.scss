@@ -1,0 +1,13 @@
+.panel {
+  display: grid;
+  // Both halves give up the same height in a window that is too short for them.
+  grid-template-rows: repeat(2, minmax(0, auto));
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.none {
+  padding: 14px 20px;
+  color: var(--text-soft);
+  background: var(--surface-inset);
+}

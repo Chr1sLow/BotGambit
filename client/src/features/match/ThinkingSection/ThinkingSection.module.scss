@@ -1,0 +1,131 @@
+@use '../../../styles/mixins' as *;
+
+$row: 24px;
+$titles: 26px;
+/// Room for a sideways scrollbar, where the table is wider than the section.
+$scrollbar: 12px;
+/// The five columns of numbers, and enough of the best line to be useful.
+$table: 456px;
+
+.section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.heading {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  height: 36px;
+  padding-inline: 14px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  @include truncate;
+  min-width: 3em;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.about {
+  flex: none;
+  color: var(--text-soft);
+
+  &[data-live] {
+    font-weight: 600;
+    color: var(--accent);
+  }
+}
+
+.summary {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  margin-inline-start: auto;
+  color: var(--text-soft);
+
+  strong {
+    font-weight: 700;
+    color: var(--text);
+  }
+}
+
+// The same height whatever is in it, so nothing below moves as rows arrive.
+.rows {
+  @include thin-scrollbar;
+  flex: 0 1 ($titles + 3 * $row + $scrollbar);
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface-inset);
+
+  // The ring goes inside: the panel cuts off anything beyond its edge.
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  table {
+    width: 100%;
+    min-width: $table;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    table-layout: fixed;
+    border-spacing: 0;
+  }
+
+  th,
+  td {
+    @include truncate;
+    height: $row;
+    padding: 0 7px;
+    font-weight: 500;
+    text-align: end;
+
+    &:first-child {
+      width: 70px;
+      padding-inline-start: 14px;
+      text-align: start;
+    }
+
+    &:nth-child(5) {
+      width: 66px;
+    }
+
+    &:last-child {
+      width: auto;
+      padding-inline: 12px 14px;
+      text-align: start;
+    }
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    width: 58px;
+    height: $titles;
+    color: var(--text-soft);
+    background: var(--surface-inset);
+  }
+
+  td:nth-child(5) {
+    font-weight: 700;
+  }
+}
+
+p.rows {
+  padding: 14px;
+  font-size: 0.875rem;
+  color: var(--text-soft);
+}
+
+// The table right below says the same.
+.extra {
+  @container (width < 500px) {
+    display: none;
+  }
+}

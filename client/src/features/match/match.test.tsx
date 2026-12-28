@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FakeApi } from '../../test/fakeApi.ts';
-import { FOOLS_MATE, match, SCANDINAVIAN } from '../../test/fixtures.ts';
+import { FOOLS_MATE, match, SCANDINAVIAN, thinkingLine } from '../../test/fixtures.ts';
 import { renderApp } from '../../test/renderApp.tsx';
 
 const live = (moves = 0) => match({ status: 'running', result: null, termination: null, moves: FOOLS_MATE.slice(0, moves) });
@@ -166,5 +166,93 @@ describe('replaying a match', () => {
     expect(screen.getByRole('link', { name: 'Back to matches' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('heading', { level: 1, name: 'Match not found' })).toBeInTheDocument();
     expect(document.title).toBe('Match not found | BotGambit');
+  });
+});
+
+describe('what the bots are thinking', () => {
+  const section = (name: string) => within(screen.getByRole('region', { name }));
+  /** The first cell of each row, which is the depth. */
+  const depths = (name: string) =>
+    section(name)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0]!.textContent);
+  /** Fool's mate, where the moves were found at depths 11 to 14. */
+  const thoughtOut = FOOLS_MATE.map((move, index) => ({ ...move, thinking: [thinkingLine({ depth: 11 + index, selDepth: null })] }));
+
+  it('shows a bot thinking live, then settles when it moves', async () => {
+    const { api } = await open(live(2));
+    await waitFor(() => expect(api.streams).toHaveLength(1));
+    const stream = api.streams[0]!;
+    act(() => stream.emit({ type: 'thinking', index: 2, lines: [thinkingLine({ depth: 22 })] }));
+    act(() => stream.emit({ type: 'thinking', index: 2, lines: [thinkingLine()] }));
+    expect(await section('White: Alpha').findByText('Thinking')).toBeInTheDocument();
+    expect(depths('White: Alpha')).toEqual(['23/45', '22/45']);
+    expect(section('White: Alpha').getByRole('row', { name: '23/45 4.1 s 5.7M 1.4M +0.92 Nxf6+ Rxf6' })).toBeInTheDocument();
+    expect(section('Black: Beta').queryByText('Thinking')).not.toBeInTheDocument();
+
+    const played = { ...FOOLS_MATE[2]!, thinking: [thinkingLine({ depth: 30 })] };
+    act(() => stream.emit({ type: 'move', index: 2, move: played }));
+    expect(await section('White: Alpha').findByText('2. g4')).toBeInTheDocument();
+    expect(section('White: Alpha').queryByText('Thinking')).not.toBeInTheDocument();
+    expect(depths('White: Alpha')).toEqual(['30/45']);
+  });
+
+  it('does not show rows from before the connection dropped under a later move', async () => {
+    const shown = live(2);
+    const { api } = await open(shown);
+    await waitFor(() => expect(api.streams).toHaveLength(1));
+    act(() => api.streams[0]!.emit({ type: 'thinking', index: 2, lines: [thinkingLine()] }));
+    expect(await section('White: Alpha').findByText('Thinking')).toBeInTheDocument();
+    act(() => api.streams[0]!.emit({ type: 'match', match: { ...shown, moves: FOOLS_MATE.slice(0, 3) } }));
+    expect(await section('White: Alpha').findByText('2. g4')).toBeInTheDocument();
+    expect(screen.queryByText('Thinking')).not.toBeInTheDocument();
+  });
+
+  it('shows what each bot was thinking at the position on the board', async () => {
+    const { user } = await open(match({ moves: thoughtOut }));
+    await board('Board after 2... Qh4#');
+    expect(section('White: Alpha').getByText('2. g4')).toBeInTheDocument();
+    expect(section('Black: Beta').getByText('2... Qh4#')).toBeInTheDocument();
+    expect([depths('White: Alpha'), depths('Black: Beta')]).toEqual([['13'], ['14']]);
+
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(section('White: Alpha').getByText('1. f3')).toBeInTheDocument();
+    expect(section('Black: Beta').getByText('1... e5')).toBeInTheDocument();
+    expect([depths('White: Alpha'), depths('Black: Beta')]).toEqual([['11'], ['12']]);
+
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getAllByText('No thinking yet.')).toHaveLength(2);
+  });
+
+  it('tells the two sides apart when a bot plays itself', async () => {
+    await open(match({ blackName: 'Alpha', moves: thoughtOut }));
+    await board('Board after 2... Qh4#');
+    expect(depths('White: Alpha')).toEqual(['13']);
+    expect(depths('Black: Alpha')).toEqual(['14']);
+  });
+
+  it('says when an engine reported nothing for a move', async () => {
+    await open(match({ moves: [thoughtOut[0]!, FOOLS_MATE[1]!] }));
+    await board('Board after 1... e5');
+    expect(depths('White: Alpha')).toEqual(['11']);
+    expect(section('Black: Beta').getByText('This engine did not say what it was thinking.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['from before thinking was saved', FOOLS_MATE],
+    ['without any moves', []],
+  ])('says so once for a match %s', async (_when, moves) => {
+    await open(match({ moves }));
+    expect(await screen.findByText('No thinking was saved for this match.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'White: Alpha' })).not.toBeInTheDocument();
+  });
+
+  it('leaves out numbers an engine did not report', async () => {
+    const bare = thinkingLine({ selDepth: null, timeMs: null, nodes: null, nodesPerSecond: null, line: [] });
+    await open(match({ moves: [{ ...FOOLS_MATE[0]!, thinking: [bare] }] }));
+    await board('Board after 1. f3');
+    expect(section('White: Alpha').getByRole('row', { name: '23 – – – +0.92 –' })).toBeInTheDocument();
+    expect(section('White: Alpha').queryByText(/nodes$/)).not.toBeInTheDocument();
   });
 });
