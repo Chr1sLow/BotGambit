@@ -45,6 +45,8 @@ export function useMatchEvents(id: string, live: boolean) {
 
 function applyEvent(match: Match | undefined, event: Exclude<MatchEvent, { type: 'thinking' }>): Match | undefined {
   if (event.type === 'match') return event.match;
+  // A tab opened before the server was updated can be sent kinds of events that it does not know.
+  if (event.type !== 'move') return match;
   // Moves can arrive twice while connecting. The index says whether this one is new.
   if (!match || event.index !== match.moves.length) return match;
   return { ...match, moves: [...match.moves, event.move] };
