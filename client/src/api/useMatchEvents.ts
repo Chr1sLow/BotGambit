@@ -37,6 +37,7 @@ export function useMatchEvents(id: string, live: boolean) {
 
 function applyEvent(match: Match | undefined, event: MatchEvent): Match | undefined {
   if (event.type === 'match') return event.match;
+  if (event.type === 'thinking') return match;
   // Moves can arrive twice while connecting. The index says whether this one is new.
   if (!match || event.index !== match.moves.length) return match;
   return { ...match, moves: [...match.moves, event.move] };

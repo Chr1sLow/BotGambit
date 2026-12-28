@@ -11,6 +11,11 @@ export const MAX_MOVE_TIME_MS = 30_000;
 /** Half-moves before a game is called a draw: 300 moves by each side. */
 export const MAX_GAME_PLIES = 600;
 
+/** How many rows of an engine's thinking are kept with each move: the deepest ones. */
+export const MAX_SAVED_THINKING_LINES = 3;
+/** Half-moves kept of the line an engine expects. */
+export const MAX_THINKING_LINE_PLIES = 12;
+
 export const MIN_PASSWORD_LENGTH = 8;
 
 export type Platform = 'windows' | 'linux';
@@ -33,6 +38,20 @@ export interface Engine {
   createdAt: string;
 }
 
+/** What an engine said about its search at one depth. Numbers it did not give are null. */
+export interface ThinkingLine {
+  depth: number;
+  /** The deepest it looked along some lines. */
+  selDepth: number | null;
+  timeMs: number | null;
+  nodes: number | null;
+  nodesPerSecond: number | null;
+  /** From the thinking engine's own point of view. `cp` is hundredths of a pawn, `mate` is moves to mate. */
+  score: { unit: 'cp' | 'mate'; value: number; bound: 'lower' | 'upper' | null };
+  /** The moves it expects, in human notation. */
+  line: string[];
+}
+
 export interface Move {
   /** Engine notation, e.g. "e7e8q". */
   uci: string;
@@ -40,6 +59,8 @@ export interface Move {
   san: string;
   /** The position after the move. */
   fen: string;
+  /** The deepest rows of the search that chose this move, deepest first. Left out when the engine reported none. */
+  thinking?: ThinkingLine[];
 }
 
 export type MatchStatus = 'queued' | 'running' | 'finished' | 'failed' | 'cancelled';
@@ -89,8 +110,14 @@ export interface ApiError {
   error: string;
 }
 
-/** Sent to the browser over server-sent events. */
-export type MatchEvent = { type: 'match'; match: Match } | { type: 'move'; index: number; move: Move };
+/**
+ * Sent to the browser over server-sent events. `thinking` is a search in progress: `index` is the
+ * index its move will have, and `lines` holds only the depths that changed.
+ */
+export type MatchEvent =
+  | { type: 'match'; match: Match }
+  | { type: 'move'; index: number; move: Move }
+  | { type: 'thinking'; index: number; lines: ThinkingLine[] };
 
 // ---- Between the server and the engine runner ----
 
@@ -102,6 +129,7 @@ export interface EngineCheck {
 
 /** The runner streams these, one JSON object per line. */
 export type RunnerEvent =
+  | { type: 'thinking'; lines: ThinkingLine[] }
   | { type: 'move'; move: Move }
   | { type: 'result'; result: MatchResult; termination: Termination }
   | { type: 'error'; error: string };

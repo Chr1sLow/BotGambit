@@ -1,11 +1,20 @@
 import type { AddressInfo } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import type { MatchEvent } from '@botgambit/shared';
+import type { MatchEvent, ThinkingLine } from '@botgambit/shared';
 import { matches } from '../db/schema.ts';
 import { Client, E4, E5, signUp, useApp } from '../test/harness.ts';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+const LINE: ThinkingLine = {
+  depth: 23,
+  selDepth: 45,
+  timeMs: 4106,
+  nodes: 5_694_000,
+  nodesPerSecond: 1_411_000,
+  score: { unit: 'cp', value: 92, bound: null },
+  line: ['e4', 'e5'],
+};
 
 describe('matches', () => {
   const t = useApp();
@@ -13,6 +22,23 @@ describe('matches', () => {
   async function setUp() {
     const client = await signUp(t.app);
     return { client, white: await client.engine('Alpha'), black: await client.engine('Beta') };
+  }
+  /** Watches a match as a browser would. `reading` resolves when the server closes the stream. */
+  async function openStream(client: Client, matchId: string) {
+    await t.app.listen({ port: 0, host: '127.0.0.1' });
+    const { port } = t.app.server.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${port}/api/matches/${matchId}/events`, { headers: { cookie: client.cookie } });
+    const received: MatchEvent[] = [];
+    const reading = (async () => {
+      let text = '';
+      for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
+        text += chunk;
+        const parts = text.split('\n\n');
+        text = parts.pop()!;
+        for (const part of parts) if (part.startsWith('data: ')) received.push(JSON.parse(part.slice(6)) as MatchEvent);
+      }
+    })();
+    return { response, received, reading };
   }
   const gameCount = (count: number) => expect.poll(() => t.runner.games.length).toBe(count);
 
@@ -182,20 +208,8 @@ describe('matches', () => {
     game.emit({ type: 'move', move: E4 });
     await expect.poll(async () => (await client.readMatch(match.id)).moves.length).toBe(1);
 
-    await t.app.listen({ port: 0, host: '127.0.0.1' });
-    const { port } = t.app.server.address() as AddressInfo;
-    const response = await fetch(`http://127.0.0.1:${port}/api/matches/${match.id}/events`, { headers: { cookie: client.cookie } });
+    const { response, received, reading } = await openStream(client, match.id);
     expect(response.headers.get('content-type')).toBe('text/event-stream');
-    const received: MatchEvent[] = [];
-    const reading = (async () => {
-      let text = '';
-      for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
-        text += chunk;
-        const parts = text.split('\n\n');
-        text = parts.pop()!;
-        for (const part of parts) if (part.startsWith('data: ')) received.push(JSON.parse(part.slice(6)) as MatchEvent);
-      }
-    })();
 
     await expect.poll(() => received.length).toBe(1);
     expect(received[0]).toMatchObject({ type: 'match', match: { status: 'running', moves: [E4] } });
@@ -208,6 +222,45 @@ describe('matches', () => {
       { type: 'move', index: 1, move: E5 },
       { type: 'match', match: { status: 'finished', result: 'draw', moves: [E4, E5] } },
     ]);
+  });
+
+  it('streams thinking with the index of the coming move, without saving it', async () => {
+    const { client, white, black } = await setUp();
+    const match = await client.match(white, black);
+    await gameCount(1);
+    const game = t.runner.games[0]!;
+    game.emit({ type: 'move', move: E4 });
+    await expect.poll(async () => (await client.readMatch(match.id)).moves.length).toBe(1);
+    const { received, reading } = await openStream(client, match.id);
+    await expect.poll(() => received.length).toBe(1);
+
+    game.emit({ type: 'thinking', lines: [LINE] });
+    game.emit({ type: 'move', move: E5 });
+    game.emit({ type: 'result', result: 'draw', termination: 'stalemate' });
+    game.end();
+    await reading;
+    expect(received[1]).toEqual({ type: 'thinking', index: 1, lines: [LINE] });
+    expect(received[2]).toMatchObject({ type: 'move', index: 1 });
+    expect((await client.readMatch(match.id)).moves).toEqual([E4, E5]);
+  });
+
+  it('saves the thinking that comes with a move', async () => {
+    const { client, white, black } = await setUp();
+    const match = await client.match(white, black);
+    await gameCount(1);
+    t.runner.games[0]!.emit({ type: 'move', move: { ...E4, thinking: [LINE] } });
+    await expect.poll(async () => (await client.readMatch(match.id)).moves).toEqual([{ ...E4, thinking: [LINE] }]);
+  });
+
+  it('marks a match failed when the runner goes away in the middle of a search', async () => {
+    const { client, white, black } = await setUp();
+    const match = await client.match(white, black);
+    await gameCount(1);
+    t.runner.games[0]!.emit({ type: 'thinking', lines: [LINE] });
+    t.runner.games[0]!.end();
+    await expect
+      .poll(() => client.readMatch(match.id))
+      .toMatchObject({ status: 'failed', error: expect.stringMatching(/engine runner/) });
   });
 
   it('removes matches with their owner', async () => {

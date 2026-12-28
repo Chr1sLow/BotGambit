@@ -108,6 +108,11 @@ export class MatchQueue {
       let last: RunnerEvent | null = null;
       for await (const event of this.runner.play({ white, black, moveTimeMs: match.moveTimeMs, signal: abort.signal })) {
         last = event;
+        if (event.type === 'thinking') {
+          // Only for whoever is watching now. The deepest rows come again with the move, and are saved then.
+          this.events.publish(match.id, { type: 'thinking', index, lines: event.lines });
+          continue;
+        }
         if (event.type !== 'move') break;
         // Nothing to update means the match was cancelled or deleted. Leaving the loop stops the engines.
         if (!(await this.#addMove(match.id, event.move))) return;
