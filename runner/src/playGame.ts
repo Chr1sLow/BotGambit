@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { MAX_GAME_PLIES, type MatchResult, type Move, type Side, type Termination } from '@botgambit/shared';
+import { playUci } from './playUci.ts';
 import { EngineError, UciEngine, type LaunchSpec } from './uciEngine.ts';
 
 export interface GameOptions {
@@ -53,7 +54,7 @@ export async function playGame(options: GameOptions): Promise<GameOutcome> {
         return lossFor(side, error);
       }
 
-      const san = tryMove(chess, uci);
+      const san = playUci(chess, uci);
       if (san === null) return { result: other(side), termination: 'illegal_move' };
       played.push(uci);
       onMove({ uci, san, fen: chess.fen() });
@@ -71,16 +72,6 @@ export async function playGame(options: GameOptions): Promise<GameOutcome> {
 function lossFor(side: Side, error: unknown): GameOutcome {
   if (!(error instanceof EngineError)) throw error;
   return { result: other(side), termination: error.kind };
-}
-
-/** Plays the move and returns its human notation, or null when it is not legal. */
-function tryMove(chess: Chess, uci: string): string | null {
-  if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return null;
-  try {
-    return chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
-  } catch {
-    return null;
-  }
 }
 
 function gameOver(chess: Chess, mover: Side): GameOutcome | null {
