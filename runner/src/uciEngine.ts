@@ -70,10 +70,21 @@ export class UciEngine {
     return { name, author };
   }
 
-  /** Returns the engine's move for the position reached by `moves`, in UCI notation. */
-  async bestMove(moves: string[], moveTimeMs: number, limitMs: number): Promise<string> {
+  /**
+   * Returns the engine's move for the position reached by `moves`, in UCI notation. `onLine` is given
+   * everything the engine prints before that.
+   */
+  async bestMove(moves: string[], moveTimeMs: number, limitMs: number, onLine?: (line: string) => void): Promise<string> {
     this.send(`position startpos${moves.length > 0 ? ` moves ${moves.join(' ')}` : ''}`);
-    const reply = await this.ask(`go movetime ${moveTimeMs}`, (line) => line.startsWith('bestmove'), limitMs);
+    const reply = await this.ask(
+      `go movetime ${moveTimeMs}`,
+      (line) => {
+        if (line.startsWith('bestmove')) return true;
+        onLine?.(line);
+        return false;
+      },
+      limitMs,
+    );
     return reply.split(/\s+/)[1] ?? '';
   }
 

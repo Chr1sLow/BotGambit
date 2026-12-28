@@ -4,6 +4,13 @@ import { createInterface } from 'node:readline';
 const [behaviour = 'script', script = ''] = process.argv.slice(2);
 const moves = script.split(',').filter(Boolean);
 const say = (line: string) => process.stdout.write(`${line}\n`);
+/** What a search says at depths 1 to 5. Its expected line ends in a move that is not legal. */
+const think = () => {
+  for (let depth = 1; depth <= 5; depth++) {
+    const counts = `nodes ${depth * 1000} nps 50000 time ${depth * 20}`;
+    say(`info depth ${depth} seldepth ${depth + 2} score cp ${depth * 10} ${counts} pv ${moves[0] ?? 'e2e4'} a1a1`);
+  }
+};
 
 if (behaviour === 'exit-at-start') process.exit(3);
 
@@ -23,6 +30,15 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       const junk = 'x'.repeat(64 * 1024);
       const timer = setInterval(() => process.stdout.write(junk), 1);
       timer.ref();
+      return;
+    }
+    if (behaviour === 'think-forever') {
+      setInterval(think, 5);
+      return;
+    }
+    if (behaviour === 'think') {
+      think();
+      setTimeout(() => say(`bestmove ${moves.shift() ?? '(none)'}`), 250);
       return;
     }
     say('info depth 1 score cp 10');

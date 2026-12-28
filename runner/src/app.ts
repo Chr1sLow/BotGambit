@@ -116,6 +116,7 @@ export function buildApp({ token, prepare, startTimeoutMs = 30_000, graceMs = 2_
           graceMs,
           startTimeoutMs,
           onMove: (move) => send({ type: 'move', move }),
+          onThinking: (lines) => send({ type: 'thinking', lines }),
           signal: abort.signal,
         });
         send({ type: 'result', ...outcome });

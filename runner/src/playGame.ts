@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
-import { MAX_GAME_PLIES, type MatchResult, type Move, type Side, type Termination } from '@botgambit/shared';
+import { MAX_GAME_PLIES, type MatchResult, type Move, type Side, type Termination, type ThinkingLine } from '@botgambit/shared';
 import { playUci } from './playUci.ts';
+import { ThinkingReporter } from './thinkingReporter.ts';
 import { EngineError, UciEngine, type LaunchSpec } from './uciEngine.ts';
 
 export interface GameOptions {
@@ -13,6 +14,8 @@ export interface GameOptions {
   /** Half-moves before the game is called a draw. */
   maxPlies?: number;
   onMove: (move: Move) => void;
+  /** Told what the engine to move is thinking: the depths that changed since the last call. */
+  onThinking?: (lines: ThinkingLine[]) => void;
   signal?: AbortSignal;
 }
 
@@ -25,11 +28,13 @@ const other = (side: Side): Side => (side === 'white' ? 'black' : 'white');
 
 /** Referees one game. An engine that crashes, stalls or plays an illegal move loses. */
 export async function playGame(options: GameOptions): Promise<GameOutcome> {
-  const { moveTimeMs, graceMs, startTimeoutMs, maxPlies = MAX_GAME_PLIES, onMove, signal } = options;
+  const { moveTimeMs, graceMs, startTimeoutMs, maxPlies = MAX_GAME_PLIES, onMove, onThinking, signal } = options;
   signal?.throwIfAborted();
 
   const engines = { white: new UciEngine(options.white), black: new UciEngine(options.black) };
+  const reporter = new ThinkingReporter((lines) => onThinking?.(lines));
   const stop = () => {
+    reporter.end();
     engines.white.kill();
     engines.black.kill();
   };
@@ -48,16 +53,18 @@ export async function playGame(options: GameOptions): Promise<GameOutcome> {
       const side: Side = chess.turn() === 'w' ? 'white' : 'black';
       let uci: string;
       try {
-        uci = await engines[side].bestMove(played, moveTimeMs, moveTimeMs + graceMs);
+        reporter.begin(chess.fen());
+        uci = await engines[side].bestMove(played, moveTimeMs, moveTimeMs + graceMs, (line) => reporter.read(line));
       } catch (error) {
         signal?.throwIfAborted();
         return lossFor(side, error);
       }
 
+      const thinking = reporter.end();
       const san = playUci(chess, uci);
       if (san === null) return { result: other(side), termination: 'illegal_move' };
       played.push(uci);
-      onMove({ uci, san, fen: chess.fen() });
+      onMove({ uci, san, fen: chess.fen(), ...(thinking.length > 0 && { thinking }) });
 
       const outcome = gameOver(chess, side);
       if (outcome) return outcome;

@@ -93,7 +93,7 @@ describe('runner API', () => {
         black: engineFile('script', ['e7e5', 'd8h4']),
       }),
     );
-    const received = await events(response);
+    const received = (await events(response)).filter((event) => event.type !== 'thinking');
     expect(received.map((event) => (event.type === 'move' ? event.move.san : event))).toEqual([
       'f3',
       'e5',
@@ -102,6 +102,17 @@ describe('runner API', () => {
       { type: 'result', result: 'black', termination: 'checkmate' },
     ]);
     expect(cleaned.sort()).toEqual(['black', 'white']);
+  });
+
+  it('streams thinking before the move it leads to, and never after the result', async () => {
+    const response = await post(
+      '/matches',
+      form({ moveTimeMs: '50', white: engineFile('think', ['e2e4']), black: engineFile('crash-on-go') }),
+    );
+    const received = await events(response);
+    expect(received[0]).toMatchObject({ type: 'thinking', lines: [{ depth: 1, line: ['e4'] }] });
+    expect(received.at(-2)).toMatchObject({ type: 'move', move: { san: 'e4', thinking: [{ depth: 5 }, { depth: 4 }, { depth: 3 }] } });
+    expect(received.at(-1)).toEqual({ type: 'result', result: 'white', termination: 'crash' });
   });
 
   it('rejects a match without both engines', async () => {
