@@ -36,7 +36,7 @@ export function MatchPage() {
   }
 
   return (
-    <Page title={`${match.whiteName} against ${match.blackName}`}>
+    <Page title={`${match.whiteName} against ${match.blackName}`} wide>
       <div className={styles.columns}>
         <div className={styles.table}>
           <PlayerPlate side="black" name={match.blackName} won={match.result === 'black'} {...captures.black} />

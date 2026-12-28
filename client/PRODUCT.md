@@ -30,7 +30,8 @@ It runs the visitor's own engine files, not a fixed list of bots. A referee ends
 - Thinking time per move: 0.1, 0.5, 1 or 5 seconds.
 - Engine files up to 150 MB. An engine may play itself.
 - Match states: queued, running, finished, cancelled, failed.
-- There are no ratings, clocks, evaluations, openings or statistics. Do not show any.
+- A match shows what each bot reports about its own thinking: depth, time, positions, score and expected line. The 3 deepest rows are saved with each move.
+- There are no ratings, clocks, openings or statistics about players, and no evaluations other than the bots' own. Do not show any.
 - Redesign scope: look and layout may change, features stay the same.
 - Every component has its own folder; `src/structure.test.ts` enforces it.
 

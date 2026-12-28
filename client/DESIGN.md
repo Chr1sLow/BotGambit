@@ -88,7 +88,7 @@ One family, Onest. Weight and size carry the hierarchy: 700 for titles and names
 
 - The menu is 200px wide at the side. Below 760px it becomes a bar at the bottom of the screen.
 - Two columns from 1080px, with 20px between panels. One column below that.
-- The match board is as large as fits with both names on screen. The panel beside it is exactly as tall.
+- The match board is as large as fits with both names on screen. The panel beside it is exactly as tall, and between 400px and 560px wide: it takes the width the board cannot use. The match page is wider than the others for this.
 
 ## Elevation & Depth
 
@@ -105,6 +105,7 @@ Corners are rounded, and smaller the further in: 12px panels, 10px controls, 8px
 - **Panel:** every titled block of a page.
 - **Button:** `primary`, `secondary`, `quiet`, `danger`.
 - **ConfirmDialog:** before anything that cannot be undone.
+- **Thinking panel:** below the playback buttons, White's half above Black's. Each has the bot's name, what its rows are about ("Thinking" or a move) and one row per depth, deepest first. Its height never depends on the number of rows, and rows appear without animation. Scores are from that bot's own side.
 
 Motion lasts under 300ms and only moves or fades. The exception is starting a match, when the board grows from the home page into the game over 360ms. Arrow keys never animate, and people who ask for reduced motion get fades only.
 
@@ -112,5 +113,5 @@ Motion lasts under 300ms and only moves or fades. The exception is starting a ma
 
 - Do keep one white button per screen.
 - Do say with words what a color says: "Won", "Playing now".
-- Don't show ratings, clocks, evaluations or statistics. BotGambit has none.
+- Don't show ratings, clocks, openings or statistics about players. The only evaluations are the ones a bot reports itself, in the thinking panel.
 - Don't add borders or stripes to separate things that space already separates.

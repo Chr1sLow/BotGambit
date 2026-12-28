@@ -5,7 +5,7 @@ $titles: 26px;
 /// Room for a sideways scrollbar, where the table is wider than the section.
 $scrollbar: 12px;
 /// The five columns of numbers, and enough of the best line to be useful.
-$table: 456px;
+$table: 480px;
 
 .section {
   display: flex;
@@ -92,8 +92,12 @@ $table: 456px;
       text-align: start;
     }
 
+    &:nth-child(4) {
+      width: 72px;
+    }
+
     &:nth-child(5) {
-      width: 66px;
+      width: 70px;
     }
 
     &:last-child {
@@ -106,7 +110,7 @@ $table: 456px;
   th {
     position: sticky;
     top: 0;
-    width: 58px;
+    width: 64px;
     height: $titles;
     color: var(--text-soft);
     background: var(--surface-inset);

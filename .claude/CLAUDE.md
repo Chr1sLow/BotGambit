@@ -44,9 +44,9 @@ browser -> client (Vite, proxies /api) -> server -> db
 
 **How a match runs**
 1. `POST /api/matches` adds a `queued` row and wakes `MatchQueue` (`server/src/matches/matchQueue.ts`). The `matches` table is the queue. Matches run one at a time, so thinking time is fair.
-2. The queue sends both engine files to the runner's `POST /matches`, which answers with a stream of JSON lines: moves, then a result. Hanging up is how a match is cancelled.
-3. `runner/src/playGame.ts` referees. An engine that crashes, runs out of time or plays an illegal move loses.
-4. The queue saves each move and publishes it through `MatchEvents` to `GET /api/matches/:id/events` (server-sent events). The client writes those into its TanStack Query cache (`client/src/api/useMatchEvents.ts`).
+2. The queue sends both engine files to the runner's `POST /matches`, which answers with a stream of JSON lines: what the engine to move is thinking, its move, and at the end a result. Hanging up is how a match is cancelled.
+3. `runner/src/playGame.ts` referees. An engine that crashes, runs out of time or plays an illegal move loses. `ThinkingReporter` reads the engines' `info` lines, reports at most every 100 ms, and gives each move its 3 deepest rows (`Move.thinking`).
+4. The queue saves each move and publishes it through `MatchEvents` to `GET /api/matches/:id/events` (server-sent events). Live thinking is published but never saved. The client writes all of it into its TanStack Query cache (`client/src/api/useMatchEvents.ts`), with live thinking in its own entry so the board does not redraw for it.
 
 Status changes always name the status they expect (`where status = 'running'`). That is what stops a cancelled match being overwritten by a game that is still winding down.
 

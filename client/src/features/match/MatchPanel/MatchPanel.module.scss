@@ -14,14 +14,35 @@
   }
 }
 
+// On phones the buttons and the thinking come before the moves, so they are close to the board.
 .actions {
+  flex: none;
+  padding: 14px;
+
+  @include from($desktop) {
+    order: 1;
+  }
+}
+
+.thinking {
+  display: flex;
+  flex-direction: column;
+
+  @include from($desktop) {
+    // Gives up height before the moves do.
+    flex: 0 1 auto;
+    order: 2;
+    min-height: 0;
+  }
+}
+
+.cancel {
   display: grid;
   flex: none;
   gap: 8px;
-  padding: 14px;
+  padding: 8px 14px;
 
-  // On phones the buttons come before the moves, so they are on screen together with the board.
   @include from($desktop) {
-    order: 1;
+    order: 3;
   }
 }

@@ -34,6 +34,11 @@
   padding: 12px 12px calc(96px + env(safe-area-inset-bottom));
   margin: 0 auto;
 
+  // The largest match board on a 1440px high screen, with the panel beside it.
+  &:has(> [data-wide]) {
+    max-width: 1780px;
+  }
+
   // Only when the server cannot be reached.
   > [role='alert'] {
     margin-top: 16px;
