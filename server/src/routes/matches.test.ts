@@ -1,3 +1,4 @@
+import { get, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -242,6 +243,40 @@ describe('matches', () => {
     expect(received[1]).toEqual({ type: 'thinking', index: 1, lines: [LINE] });
     expect(received[2]).toMatchObject({ type: 'move', index: 1 });
     expect((await client.readMatch(match.id)).moves).toEqual([E4, E5]);
+  });
+
+  it('skips thinking for a viewer that does not keep up, but never a move', async () => {
+    const { client, white, black } = await setUp();
+    const match = await client.match(white, black);
+    await gameCount(1);
+    const game = t.runner.games[0]!;
+    await t.app.listen({ port: 0, host: '127.0.0.1' });
+    const { port } = t.app.server.address() as AddressInfo;
+    const url = `http://127.0.0.1:${port}/api/matches/${match.id}/events`;
+    // Nothing reads this response yet, so everything sent to it has to wait somewhere.
+    const response = await new Promise<IncomingMessage>((resolve, reject) => {
+      get(url, { headers: { cookie: client.cookie } }, resolve).on('error', reject);
+    });
+
+    const sent = 1_000;
+    const lines = Array.from({ length: 100 }, (_, index) => ({ ...LINE, depth: 100 - index }));
+    for (let count = 0; count < sent; count++) game.emit({ type: 'thinking', lines });
+    game.emit({ type: 'move', move: E4 });
+    game.emit({ type: 'result', result: 'draw', termination: 'stalemate' });
+    game.end();
+    await expect.poll(async () => (await client.readMatch(match.id)).status).toBe('finished');
+
+    let text = '';
+    for await (const chunk of response.setEncoding('utf8')) text += chunk;
+    const received = text
+      .split('\n\n')
+      .filter((part) => part.startsWith('data: '))
+      .map((part) => JSON.parse(part.slice(6)) as MatchEvent);
+    expect(received.filter((event) => event.type === 'thinking').length).toBeLessThan(sent / 2);
+    expect(received.slice(-2)).toMatchObject([
+      { type: 'move', index: 0, move: E4 },
+      { type: 'match', match: { status: 'finished', moves: [E4] } },
+    ]);
   });
 
   it('saves the thinking that comes with a move', async () => {

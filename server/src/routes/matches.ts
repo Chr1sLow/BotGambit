@@ -107,6 +107,9 @@ export function matchRoutes(app: FastifyInstance, { db }: AppOptions, queue: Mat
 
     function send(event: MatchEvent) {
       if (raw.writableEnded) return;
+      // A viewer that reads too slowly misses some thinking, instead of it piling up here. The deepest rows
+      // come again with the move.
+      if (event.type === 'thinking' && raw.writableNeedDrain) return;
       raw.write(`data: ${JSON.stringify(event)}\n\n`);
       if (event.type === 'match' && isOver(event.match.status)) raw.end();
     }
