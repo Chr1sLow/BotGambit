@@ -1,4 +1,4 @@
-import type { Engine, Match, Move } from '@botgambit/shared';
+import type { Engine, Match, Move, ThinkingLine } from '@botgambit/shared';
 
 let nextId = 1;
 const id = () => `00000000-0000-4000-8000-${String(nextId++).padStart(12, '0')}`;
@@ -26,6 +26,17 @@ export const match = (fields: Partial<Match> = {}): Match => ({
   error: null,
   createdAt: '2026-12-26T10:00:00.000Z',
   moves: [],
+  ...fields,
+});
+
+export const thinkingLine = (fields: Partial<ThinkingLine> = {}): ThinkingLine => ({
+  depth: 23,
+  selDepth: 45,
+  timeMs: 4106,
+  nodes: 5_694_000,
+  nodesPerSecond: 1_411_000,
+  score: { unit: 'cp', value: 92, bound: null },
+  line: ['Nxf6+', 'Rxf6'],
   ...fields,
 });
 

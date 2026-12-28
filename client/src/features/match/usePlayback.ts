@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { START_FEN, type Move } from '@botgambit/shared';
-
-/** "1. e4" for White's first move, "1... e5" for Black's. */
-const moveLabel = (moves: Move[], ply: number) => `${Math.ceil(ply / 2)}${ply % 2 === 1 ? '.' : '...'} ${moves[ply - 1]!.san}`;
+import { moveLabel } from '../../lib/moveLabel.ts';
 
 export type Playback = ReturnType<typeof usePlayback>;
 
